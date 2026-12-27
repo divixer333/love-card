@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Секретное сообщение</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+    color: #ffffff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    overflow: hidden;
+  }
+
+  #terminal-screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 24px;
+    max-width: 480px;
+    margin: 0 auto;
+    z-index: 10;
+    transition: opacity 0.6s ease;
+  }
+
+  #terminal-screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .line {
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 6px;
+    min-height: 21px;
+    word-break: break-word;
+  }
+
+  .sys { color: #ff3b5c; font-weight: 700; }
+  .txt { color: #e5e5e5; }
+  .ok { color: #22c55e; font-weight: 700; }
+  .prompt { color: #ffffff; margin-top: 14px; font-size: 15px; }
+
+  #open-btn {
+    margin-top: 18px;
+    width: 100%;
+    padding: 15px 18px;
+    background-color: #7f1027;
+    border: 1px solid #ff3b5c;
+    border-radius: 6px;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 0 20px rgba(255, 59, 92, 0.25);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.4s ease, transform 0.4s ease, background-color 0.2s ease;
+    pointer-events: none;
+  }
+
+  #open-btn.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  #open-btn:active {
+    background-color: #a31432;
+    transform: scale(0.98);
+  }
+
+  .hint {
+    margin-top: 14px;
+    font-size: 12px;
+    color: #737373;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  .hint.visible {
+    opacity: 1;
+  }
+
+  #heart-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+</style>
+</head>
+<body>
+
+<div id="terminal-screen">
+  <div class="line" id="line-1"></div>
+  <div class="line" id="line-2"></div>
+  <div class="line prompt" id="line-3"></div>
+  <button id="open-btn" type="button">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+    </svg>
+    <span>СЕКРЕТНОЕ СООБЩЕНИЕ</span>
+  </button>
+  <div class="hint" id="hint-text">(или просто нажми в любом месте)</div>
+</div>
+
+<canvas id="heart-canvas"></canvas>
+
+<script>
+  const phrases = [
+    "Я тебя люблю", "I love you", "Te amo", "Je t'aime", "Ich liebe dich",
+    "Ti amo", "사랑해", "愛してる", "我爱你", "Seni seviyorum",
+    "Eu te amo", "Jag älskar dig", "Kocham cię", "Ik hou van jou", "Σ' αγαπώ",
+    "Anh yêu em", "ฉันรักเธอ", "Aku cinta kamu", "मैं तुमसे प्यार करता हूँ", "Я тебе кохаю"
+  ];
+
+  const line1 = document.getElementById("line-1");
+  const line2 = document.getElementById("line-2");
+  const line3 = document.getElementById("line-3");
+  const openBtn = document.getElementById("open-btn");
+  const hintText = document.getElementById("hint-text");
+  const terminalScreen = document.getElementById("terminal-screen");
+
+  let readyToOpen = false;
+  let started = false;
+
+  function typeSegments(el, segments, speed, callback) {
+    let segIdx = 0;
+    let charIdx = 0;
+    let currentSpan = null;
+
+    function step() {
+      if (segIdx >= segments.length) {
+        if (callback) callback();
+        return;
+      }
+      const seg = segments[segIdx];
+      if (!currentSpan) {
+        currentSpan = document.createElement("span");
+        currentSpan.className = seg.cls;
+        el.appendChild(currentSpan);
+      }
+      if (charIdx < seg.text.length) {
+        currentSpan.textContent += seg.text[charIdx];
+        charIdx++;
+        setTimeout(step, speed);
+      } else {
+        segIdx++;
+        charIdx = 0;
+        currentSpan = null;
+        setTimeout(step, speed);
+      }
+    }
+    step();
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    setTimeout(() => {
+      typeSegments(line1, [
+        { text: "[system] ", cls: "sys" },
+        { text: "Initializing heart.PROTOCOL_v2.0...", cls: "txt" }
+      ], 28, () => {
+        typeSegments(line2, [
+          { text: "[status] ", cls: "sys" },
+          { text: "READY", cls: "ok" }
+        ], 32, () => {
+          setTimeout(() => {
+            typeSegments(line3, [
+              { text: "> Секретное сообщение для тебя, открой его", cls: "txt" }
+            ], 24, () => {
+              openBtn.classList.add("visible");
+              setTimeout(() => hintText.classList.add("visible"), 200);
+              readyToOpen = true;
+            });
+          }, 180);
+        });
+      });
+    }, 300);
+  });
+
+  function launchHeart() {
+    if (!readyToOpen || started) return;
+    started = true;
+    terminalScreen.classList.add("hidden");
+    setTimeout(initHeartAnimation, 350);
+  }
+
+  openBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    launchHeart();
+  });
+
+  terminalScreen.addEventListener("click", () => {
+    launchHeart();
+  });
+
+  function initHeartAnimation() {
+    const canvas = document.getElementById("heart-canvas");
+    const ctx = canvas.getContext("2d");
+
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener("resize", () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const items = [];
+    const totalItems = 155;
+
+    for (let i = 0; i < totalItems; i++) {
+      const t = (i / totalItems) * Math.PI * 2;
+      const fillRatio = 0.25 + 0.75 * Math.sqrt((i * 37 % 100) / 100);
+      const isHighlight = i % 5 === 0;
+      const isSoftPink = i % 3 === 1;
+
+      items.push({
+        t: t,
+        r: fillRatio,
+        text: phrases[i % phrases.length],
+        size: isHighlight ? 13 : (isSoftPink ? 11 : 10),
+        color: isHighlight ? "#ffffff" : (isSoftPink ? "#ff758f" : "#ff2a55"),
+        alpha: 0,
+        delay: i * 14,
+        phase: (i * 0.41) % (Math.PI * 2)
+      });
+    }
+
+    const startTime = performance.now();
+
+    function render(now) {
+      const elapsed = now - startTime;
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.fillRect(0, 0, width, height);
+
+      const cx = width / 2;
+      const cy = height / 2 - 10;
+      const baseScale = Math.min(width, height) / 36;
+      const pulse = 1 + 0.045 * Math.sin(elapsed * 0.0042) + 0.015 * Math.sin(elapsed * 0.0084);
+      const rotation = Math.sin(elapsed * 0.0012) * 0.14;
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (elapsed < item.delay) continue;
+
+        const appearProgress = Math.min(1, (elapsed - item.delay) / 600);
+        const angle = item.t + rotation;
+
+        const hx = 16 * Math.pow(Math.sin(angle), 3);
+        const hy = -(13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle));
+
+        const x = cx + hx * baseScale * item.r * pulse;
+        const y = cy + hy * baseScale * item.r * pulse;
+
+        const waveAlpha = 0.65 + 0.35 * Math.sin(elapsed * 0.003 + item.phase);
+        ctx.globalAlpha = appearProgress * waveAlpha;
+        ctx.fillStyle = item.color;
+        ctx.font = (item.color === "#ffffff" ? "600 " : "400 ") + item.size + "px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(item.text, x, y);
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(render);
+    }
+
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, width, height);
+    requestAnimationFrame(render);
+  }
+</script>
+</body>
+</html>
